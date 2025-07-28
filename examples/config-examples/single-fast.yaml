@@ -1,0 +1,18 @@
+# Fast Single-LLM Configuration
+# Optimized for speed and basic accuracy
+# Good for: Development, initial triage, resource-constrained environments
+
+analysis_mode: "single"
+
+ollama:
+  url: "http://localhost:11434"
+  timeout: 60  # Shorter timeout for faster processing
+
+single_llm:
+  model: "phi3:3.8b"  # Smaller, faster model
+  system_prompt_file: "system.prompt"
+  temperature: 0.2  # Slightly higher temperature for faster, more varied responses
+
+output:
+  include_raw_responses: false
+  include_individual_analyses: false

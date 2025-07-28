@@ -1,0 +1,12 @@
+{
+  "timestamp": "2025-07-21T13:46:42.185185",
+  "prompt_file": "generic-api-key_docs_README.md_25.prompt",
+  "model_name": "mistral-small:latest",
+  "success": true,
+  "analysis": {
+    "result": "false",
+    "reasons": "This appears to be a documentation example or placeholder value. The file path contains 'examples/', 'docs/', or similar indicators, and the secret value looks like a placeholder (e.g., 'YOUR_API_KEY_HERE', 'EXAMPLE_KEY').",
+    "confidence": 95
+  },
+  "note": "This is a mock analysis for demonstration purposes"
+}

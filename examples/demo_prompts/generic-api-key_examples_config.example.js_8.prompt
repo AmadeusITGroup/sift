@@ -1,0 +1,7 @@
+Our secret scanner has detected this secret: YOUR_API_KEY_HERE
+It has been spotted in the file examples/config.example.js
+The line containing the secret is:
+```
+apiKey: 'YOUR_API_KEY_HERE',
+```
+The rule that triggered the secret finding is: Generic API Key.

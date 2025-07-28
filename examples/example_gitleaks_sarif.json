@@ -1,0 +1,125 @@
+{
+  "$schema": "https://schemastore.azurewebsites.net/schemas/json/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "gitleaks",
+          "version": "8.18.0",
+          "rules": [
+            {
+              "id": "aws-access-token",
+              "name": "AWS Access Token",
+              "shortDescription": {
+                "text": "AWS Access Token"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "key",
+                  "AWS"
+                ]
+              }
+            },
+            {
+              "id": "generic-api-key",
+              "name": "Generic API Key",
+              "shortDescription": {
+                "text": "Generic API Key"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "key",
+                  "API"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "aws-access-token",
+          "ruleIndex": 0,
+          "message": {
+            "text": "AWS Access Token\nSecret: AKIA1234567890ABCDEF\nFilename: config/production.env\nLine: 12"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "config/production.env"
+                },
+                "region": {
+                  "startLine": 12,
+                  "startColumn": 20,
+                  "endColumn": 40,
+                  "snippet": {
+                    "text": "AWS_ACCESS_KEY_ID=AKIA1234567890ABCDEF"
+                  }
+                }
+              }
+            }
+          ],
+          "level": "error"
+        },
+        {
+          "ruleId": "generic-api-key",
+          "ruleIndex": 1,
+          "message": {
+            "text": "Generic API Key\nSecret: sk-1234567890abcdef1234567890abcdef\nFilename: docs/README.md\nLine: 25"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "docs/README.md"
+                },
+                "region": {
+                  "startLine": 25,
+                  "startColumn": 15,
+                  "endColumn": 47,
+                  "snippet": {
+                    "text": "export API_KEY=sk-1234567890abcdef1234567890abcdef"
+                  }
+                }
+              }
+            }
+          ],
+          "level": "error"
+        },
+        {
+          "ruleId": "generic-api-key",
+          "ruleIndex": 1,
+          "message": {
+            "text": "Generic API Key\nSecret: YOUR_API_KEY_HERE\nFilename: examples/config.example.js\nLine: 8"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "examples/config.example.js"
+                },
+                "region": {
+                  "startLine": 8,
+                  "startColumn": 15,
+                  "endColumn": 32,
+                  "snippet": {
+                    "text": "  apiKey: 'YOUR_API_KEY_HERE',"
+                  }
+                }
+              }
+            }
+          ],
+          "level": "error"
+        }
+      ]
+    }
+  ]
+}

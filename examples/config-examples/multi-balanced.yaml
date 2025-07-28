@@ -1,0 +1,27 @@
+# Balanced Multi-LLM Configuration
+
+analysis_mode: "multi"
+
+ollama:
+  url: "http://localhost:11434"
+  timeout: 150
+
+multi_llm:
+  # Use different model families for diversity
+  analyzers:
+    - model: "mistral-small"
+      system_prompt_file: "system.prompt"
+      temperature: 0.1  # Low temperature for consistent analysis
+    - model: "gemma2:9b"
+      system_prompt_file: "system.prompt"
+      temperature: 0.2  # Slightly higher for different perspective
+  
+  # Use a larger model for final review
+  reviewer:
+    model: "llama3.1:8b"
+    system_prompt_file: "reviewer.prompt"
+    temperature: 0.15  # Balanced temperature for review decisions
+
+output:
+  include_raw_responses: false
+  include_individual_analyses: true  # Show individual analyses for transparency

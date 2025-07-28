@@ -1,0 +1,38 @@
+# LLM Analysis Configuration
+# Configure how the analysis is performed: single LLM or multi-LLM mode
+
+# Analysis mode: "single" or "multi"
+analysis_mode: "single"
+
+# Ollama server configuration
+ollama:
+  url: "http://127.0.0.1:11434"
+  timeout: 120
+
+# Single LLM mode configuration
+single_llm:
+  model: "mistral-small:latest"
+  system_prompt_file: "sift/config/prompts/system.prompt"
+  temperature: 0.1  # Lower temperature for more consistent security analysis
+
+# Multi-LLM mode configuration  
+multi_llm:
+  # First two LLMs perform independent analysis
+  analyzers:
+    - model: "codellama:13b"
+      system_prompt_file: "sift/config/prompts/system.prompt"
+      temperature: 0.1  # Lower temperature for consistent analysis
+    - model: "mistral-small:latest"
+      system_prompt_file: "sift/config/prompts/system.prompt"
+      temperature: 0.3  # Slightly higher for diverse perspective
+  
+  # Third LLM acts as reviewer/arbiter
+  reviewer:
+    model: "mistral-small:latest"
+    system_prompt_file: "sift/config/prompts/reviewer.prompt"
+    temperature: 0.2  # Balanced temperature for review decisions
+
+# Output configuration
+output:
+  include_raw_responses: false
+  include_individual_analyses: false  # For multi-LLM mode, include individual LLM responses
