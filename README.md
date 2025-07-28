@@ -9,11 +9,11 @@ See the end of the file for license conditions.
 
 SIFT leverages the power of LLMs to analyze secrets detected by GitLeaks, providing:
 - **Intelligent Analysis**: AI-powered classification of true vs false positives
-- **Multi-LLM Support**: Choose between single-LLM or multi-LLM analysis modes for enhanced accuracy
-- **Context-Aware**: Considers file paths, content context, and code patterns
-- **Confidence Scoring**: Provides confidence levels for each analysis
-- **Consensus Analysis**: Multi-LLM mode uses reviewer consensus for improved reliability
-- **Batch Processing**: Efficiently processes multiple findings at once
+- **Multi-LLM Support**: choosing between single-LLM or multi-LLM analysis modes for enhanced accuracy
+- **Context-Aware**: considering file paths, content context, and code patterns
+- **Confidence Scoring**: providing confidence levels for each analysis
+- **Consensus Analysis**: multi-LLM mode uses reviewer consensus for improved reliability
+- **Batch Processing**: efficiently processing multiple findings at once
 
 ## 📋 Prerequisites
 
@@ -42,7 +42,7 @@ gitleaks version
 
 ### 2. Install Ollama
 
-First, install Ollama on your system:
+Install Ollama on your system:
 
 ```bash
 # On Linux/macOS
@@ -53,14 +53,14 @@ curl -fsSL https://ollama.com/install.sh | sh
 
 ### 3. Pull Language Models
 
-Download suitable models for analysis. Choose based on your preferred analysis mode:
+Download suitable models for analysis. Choose the model(s) based on your preferred analysis mode:
 
 #### For Single-LLM Mode (Default)
 ```bash
 # Recommended model
 ollama pull mistral-small
 
-# Alternative models:
+# Alternative models
 ollama pull llama3.1:8b
 ollama pull codellama:13b
 ollama pull mistral:7b
@@ -73,11 +73,11 @@ ollama pull mistral-small      # Analyzer 1
 ollama pull llama3.1:8b        # Analyzer 2  
 ollama pull qwen2.5:14b        # Reviewer (larger model for final decision)
 
-# Alternative combinations:
-# Fast processing:
+# Alternative combinations
+# Fast processing
 ollama pull mistral-small && ollama pull phi3:3.8b
 
-# Balanced performance:
+# Balanced performance
 ollama pull mistral-small && ollama pull gemma2:9b
 ```
 
@@ -110,7 +110,7 @@ uv sync
 First, run GitLeaks on your repository to generate a SARIF report:
 
 ```bash
-# Scan a repository and output SARIF format
+# Scan a repository and generate an output in SARIF format
 gitleaks detect --source /path/to/your/repo --report-format sarif --report-path findings.sarif
 ```
 
@@ -135,6 +135,7 @@ Create a configuration file to control analysis behavior:
 ```bash
 # Copy default configuration
 cp config.yaml my_config.yaml
+
 # Edit my_config.yaml to customize settings
 ```
 
@@ -340,7 +341,7 @@ Security Alert
      v                          v
 ┌─────────────────────────────────────────┐
 │            Reviewer LLM                 │
-│    (e.g. Qwen - Larger Model)          │
+│    (e.g. Qwen - Larger Model)           │
 │     Resolves conflicts & decides        │
 └─────────────────────────────────────────┘
      |
