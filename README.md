@@ -17,7 +17,30 @@ SIFT leverages the power of LLMs to analyze secrets detected by GitLeaks, provid
 
 ## 📋 Prerequisites
 
-### 1. Install Ollama
+### 1. Install GitLeaks
+
+First, install GitLeaks to scan your repositories for secrets:
+
+```bash
+# On Linux/macOS using Homebrew
+brew install gitleaks
+
+# On Linux using curl
+curl -sSfL https://raw.githubusercontent.com/gitleaks/gitleaks/master/scripts/install.sh | sh -s -- -b /usr/local/bin
+
+# On Windows using Chocolatey
+choco install gitleaks
+
+# Or download from GitHub releases
+# Visit: https://github.com/gitleaks/gitleaks/releases
+```
+
+Verify the installation:
+```bash
+gitleaks version
+```
+
+### 2. Install Ollama
 
 First, install Ollama on your system:
 
@@ -28,7 +51,7 @@ curl -fsSL https://ollama.com/install.sh | sh
 # Or visit https://ollama.com/download for other installation methods
 ```
 
-### 2. Pull Language Models
+### 3. Pull Language Models
 
 Download suitable models for analysis. Choose based on your preferred analysis mode:
 
@@ -58,7 +81,7 @@ ollama pull mistral-small && ollama pull phi3:3.8b
 ollama pull mistral-small && ollama pull gemma2:9b
 ```
 
-### 3. Start Ollama Server
+### 4. Start Ollama Server
 
 Start the Ollama server (usually starts automatically after installation):
 
@@ -68,7 +91,7 @@ ollama serve
 
 The server will run on `http://localhost:11434` by default.
 
-### 4. Install Python Dependencies
+### 5. Install Python Dependencies
 
 This project uses UV for dependency management:
 
@@ -325,29 +348,6 @@ Security Alert
 Final Recommendation
 ```
 
-### When to Use Multi-LLM
-
-## 📂 Project Structure
-
-The project is organized with the following directory structure:
-
-```
-sift/
-├── docs/              # Documentation files
-│   ├── DEPLOYMENT.md  # Deployment instructions
-│   └── MULTI_LLM_GUIDE.md  # Detailed guide for multi-LLM mode
-├── examples/          # Example files and demos
-│   ├── config-examples/  # Sample configuration files
-│   ├── demo_prompts/    # Demo prompt files
-│   └── demo_results/    # Sample analysis results
-├── prompts/           # System prompt templates
-│   ├── reviewer.prompt  # Prompt for the reviewer LLM
-│   └── system.prompt    # Core system prompt for analysis
-├── sift/              # Main application code
-├── config.yaml       # Default configuration file
-└── README.md         # Main documentation
-```
-
 ## 🔧 Configuration
 
 ### System Prompt
@@ -385,14 +385,9 @@ Use pre-configured examples for common scenarios:
 # Fast single-LLM analysis
 cp examples/config-examples/single-fast.yaml my_config.yaml
 
-# High-accuracy single-LLM analysis
-cp examples/config-examples/single-accurate.yaml my_config.yaml
-
 # Balanced multi-LLM analysis
 cp examples/config-examples/multi-balanced.yaml my_config.yaml
 
-# Maximum accuracy multi-LLM analysis
-cp examples/config-examples/multi-high-accuracy.yaml my_config.yaml
 ```
 
 ### Running Tests
