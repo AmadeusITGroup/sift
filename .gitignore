@@ -59,7 +59,7 @@ venv.bak/
 *~
 
 # Project specific
-prompts/
+generated_prompts/
 analysis_results/
 *.sarif
 *.log

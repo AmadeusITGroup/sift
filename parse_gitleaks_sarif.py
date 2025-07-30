@@ -174,8 +174,8 @@ def main():
     parser.add_argument("sarif_file", help="Path to the GitLeaks SARIF file")
     parser.add_argument(
         "--output-dir", 
-        default="./prompts", 
-        help="Output directory for generated prompts (default: ./prompts)"
+        default="./generated_prompts", 
+        help="Output directory for generated prompts (default: ./generated_prompts)"
     )
     
     args = parser.parse_args()
