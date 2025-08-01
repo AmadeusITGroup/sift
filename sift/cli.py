@@ -94,11 +94,20 @@ def process_prompts_directory(prompts_dir: str, output_dir: str, analyzer: Ollam
                 analysis_data = analysis_result["analysis"]
                 if isinstance(analysis_data, dict) and "result" in analysis_data:
                     result_value = analysis_data["result"]
+                    
+                    # Handle both string and boolean values
                     if isinstance(result_value, str):
                         if result_value.lower() == "true":
                             results["true_positives"] += 1
                             logger.info(f"  -> TRUE POSITIVE detected in {prompt_file}")
                         elif result_value.lower() == "false":
+                            results["false_positives"] += 1
+                            logger.info(f"  -> FALSE POSITIVE detected in {prompt_file}")
+                    elif isinstance(result_value, bool):
+                        if result_value is True:
+                            results["true_positives"] += 1
+                            logger.info(f"  -> TRUE POSITIVE detected in {prompt_file}")
+                        elif result_value is False:
                             results["false_positives"] += 1
                             logger.info(f"  -> FALSE POSITIVE detected in {prompt_file}")
                 
