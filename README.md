@@ -45,8 +45,11 @@ gitleaks version
 Install Ollama on your system:
 
 ```bash
-# On Linux/macOS
+# On Linux
 curl -fsSL https://ollama.com/install.sh | sh
+
+# On macOS
+brew install ollama
 
 # Or visit https://ollama.com/download for other installation methods
 ```
@@ -98,6 +101,9 @@ This project uses UV for dependency management:
 ```bash
 # Install UV if you haven't already
 curl -LsSf https://astral.sh/uv/install.sh | sh
+
+# Or for macOS
+brew install uv
 
 # Install project dependencies
 uv sync

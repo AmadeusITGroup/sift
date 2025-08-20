@@ -89,6 +89,8 @@ def extract_secret_from_sarif(sarif_data):
                         parts = message.split('Secret:')
                         if len(parts) > 1:
                             secret = parts[1].split('\n')[0].strip()
+                        else:
+                            secret = snippet.strip()
                     elif snippet:
                         # Try to extract from the line based on column positions
                         if start_column > 0 and end_column > start_column:
@@ -99,6 +101,10 @@ def extract_secret_from_sarif(sarif_data):
                         else:
                             secret = snippet.strip()
                     
+                    # Fallback of secret value in case the line is NOT in the snippet
+                    if not secret or secret.strip() == "":
+                            secret = snippet.strip()
+
                     # Create finding object
                     finding = {
                         'id': f"{rule_id}_{filepath.replace('/', '_')}_{start_line}",
