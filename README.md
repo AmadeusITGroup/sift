@@ -113,11 +113,11 @@ uv sync
 
 ### Step 1: Generate GitLeaks SARIF Report
 
-First, run GitLeaks on your repository to generate a SARIF report:
+First, run GitLeaks on your repository to generate a SARIF report using a custom report format:
 
 ```bash
 # Scan a repository and generate an output in SARIF format
-gitleaks detect --source /path/to/your/repo --report-format sarif --report-path findings.sarif
+gitleaks detect --source /path/to/your/repo --report-format template --report-template sift.tmpl --report-path findings.sarif
 ```
 
 ### Step 2: Parse SARIF File

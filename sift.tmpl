@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "gitleaks",
+          "informationUri": "https://github.com/gitleaks/gitleaks",
+          "rules": [],
+          "properties": {
+            "reportTemplate": "sift.tmpl",
+            "templateDescription":"sarif build by gitleaks in the context of usage in SIFT, an tool doing AI triage for secrets. Tool link : https://github.com/AmadeusITGroup/sift"
+          }
+        }
+      },
+      "results": [
+        {{- range $i, $finding := . }}{{with $finding}}
+        {
+          "message": {
+            "text": {{ printf "%s has detected secret for file %s at commit %s." .RuleID .File .Commit | quote }}
+          },
+          "ruleId": {{ quote .RuleID }},
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": {{ quote .File }}
+                },
+                "region": {
+                  "startLine": {{ .StartLine }},
+                  "startColumn": {{ .StartColumn }},
+                  "endLine": {{ .EndLine }},
+                  "endColumn": {{ .EndColumn }},
+                  "snippet": {
+                    "text": {{ quote .Secret }}
+                  },
+                  "properties": {
+                    "fullLine": {{ quote .Line }}
+                  }
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "commitSha": {{ quote .Commit }},
+            "email": {{ quote .Email }},
+            "author": {{ quote .Author }},
+            "date": {{ quote .Date }},
+            "commitMessage": {{ quote .Message }}
+          },
+          "properties": {
+            "tags": [
+              {{- range $j, $tag := .Tags }}{{ if $j }},{{ end }}{{ quote . }}{{ end }}
+            ]
+          }
+        }{{ if ne $i (sub (len $) 1) }},{{ end }}
+        {{- end }}{{ end }}
+      ]
+    }
+  ]
+}

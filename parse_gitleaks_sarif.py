@@ -42,6 +42,13 @@ def extract_secret_from_sarif(sarif_data):
         if 'results' not in run:
             continue
             
+        # Check if this is a reportTemplate-based SARIF
+        has_report_template = False
+        if ('tool' in run and 'driver' in run['tool'] and 
+            'properties' in run['tool']['driver'] and 
+            'reportTemplate' in run['tool']['driver']['properties']):
+            has_report_template = True
+            
         # Extract tool rule information
         rules = {}
         if 'tool' in run and 'driver' in run['tool'] and 'rules' in run['tool']['driver']:
@@ -76,9 +83,13 @@ def extract_secret_from_sarif(sarif_data):
                     # Try to extract the secret from the message or snippet
                     secret = ""
                     
-                    # Method 1: Extract from snippet if available
+                    # Method 1: Extract from snippet if available, or fullLine for reportTemplate SARIFs
                     snippet = region.get('snippet', {}).get('text', '')
-                    if snippet:
+                    
+                    # Check if this SARIF has reportTemplate and fullLine property
+                    if has_report_template and 'properties' in region and 'fullLine' in region['properties']:
+                        secret_line = region['properties']['fullLine'].strip()
+                    elif snippet:
                         secret_line = snippet.strip()
                     else:
                         secret_line = "Line content not available in SARIF"
