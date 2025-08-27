@@ -45,8 +45,11 @@ gitleaks version
 Install Ollama on your system:
 
 ```bash
-# On Linux/macOS
+# On Linux
 curl -fsSL https://ollama.com/install.sh | sh
+
+# On macOS
+brew install ollama
 
 # Or visit https://ollama.com/download for other installation methods
 ```
@@ -99,6 +102,9 @@ This project uses UV for dependency management:
 # Install UV if you haven't already
 curl -LsSf https://astral.sh/uv/install.sh | sh
 
+# Or for macOS
+brew install uv
+
 # Install project dependencies
 uv sync
 ```
@@ -107,11 +113,11 @@ uv sync
 
 ### Step 1: Generate GitLeaks SARIF Report
 
-First, run GitLeaks on your repository to generate a SARIF report:
+First, run GitLeaks on your repository to generate a SARIF report using a custom report format:
 
 ```bash
 # Scan a repository and generate an output in SARIF format
-gitleaks detect --source /path/to/your/repo --report-format sarif --report-path findings.sarif
+gitleaks detect --source /path/to/your/repo --report-format template --report-template sift.tmpl --report-path findings.sarif
 ```
 
 ### Step 2: Parse SARIF File
