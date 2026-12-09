@@ -174,22 +174,30 @@ def check_foundry_config(config):
         auth_scheme = os.environ.get(
             remote.get("auth_scheme_env", "FOUNDRY_AUTH_SCHEME"), "api-key"
         ).strip().lower()
+    # Never echo the configured value: a misplaced secret would be printed.
     if auth_scheme not in {"api-key", "bearer"}:
-        print(f"❌ Invalid remote auth scheme: {auth_scheme} (must be 'api-key' or 'bearer')")
+        print("❌ Invalid remote auth scheme (must be 'api-key' or 'bearer')")
         return False
+    # Only fixed labels are reported for the credential; neither its value nor
+    # the name of the variable holding it is printed.
     if auth_scheme == "bearer":
-        credential_name = remote.get("bearer_token_env", "FOUNDRY_BEARER_TOKEN")
+        credential_present = bool(
+            os.environ.get(remote.get("bearer_token_env", "FOUNDRY_BEARER_TOKEN"), "")
+        )
+        credential_label = "bearer token (decision.remote.bearer_token_env)"
     else:
-        credential_name = remote.get("api_key_env", "FOUNDRY_API_KEY")
-    credential = os.environ.get(credential_name, "")
+        credential_present = bool(
+            os.environ.get(remote.get("api_key_env", "FOUNDRY_API_KEY"), "")
+        )
+        credential_label = "API key (decision.remote.api_key_env)"
 
     missing = []
     if not endpoint:
         missing.append(remote.get("endpoint_env", "FOUNDRY_ENDPOINT"))
     if not deployment:
         missing.append(remote.get("deployment_env", "FOUNDRY_DEPLOYMENT"))
-    if not credential:
-        missing.append(credential_name)
+    if not credential_present:
+        missing.append(credential_label)
     if missing:
         print(f"❌ Missing remote decision settings: {', '.join(missing)}")
         return False

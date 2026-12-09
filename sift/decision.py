@@ -310,14 +310,16 @@ class FoundryDecisionClient:
             token = os.environ.get(str(remote["bearer_token_env"]), "").strip()
             if not token:
                 raise ConfigurationError(
-                    f"Remote bearer token is missing; set {remote['bearer_token_env']}"
+                    "Remote bearer token is missing; set the environment variable "
+                    "named by decision.remote.bearer_token_env"
                 )
             self.headers["Authorization"] = f"Bearer {token}"
         else:
             api_key = os.environ.get(str(remote["api_key_env"]), "").strip()
             if not api_key:
                 raise ConfigurationError(
-                    f"Remote API key is missing; set {remote['api_key_env']}"
+                    "Remote API key is missing; set the environment variable "
+                    "named by decision.remote.api_key_env"
                 )
             self.headers["api-key"] = api_key
 
