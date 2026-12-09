@@ -49,11 +49,14 @@ def check_uv_installation():
         return False
 
 
-def check_ollama_server():
+def check_ollama_server(config):
     """Check if Ollama server is accessible"""
-    # Charger la configuration pour récupérer l'URL d'Ollama
-    config = load_config()
-    ollama_url = config.get("ollama", {}).get("url", "http://localhost:11434")
+    if config.get("engine", "llm") == "decision":
+        ollama_url = config.get("decision", {}).get("local", {}).get(
+            "url", "http://localhost:11434"
+        )
+    else:
+        ollama_url = config.get("ollama", {}).get("url", "http://localhost:11434")
     api_endpoint = f"{ollama_url}/api/tags"
     
     try:
@@ -84,7 +87,7 @@ def load_config():
         return None
 
 
-def check_ollama_models(tags_data):
+def check_ollama_models(tags_data, config):
     """Check if configured models are available"""
     if not tags_data or 'models' not in tags_data:
         print("❌ Cannot retrieve model list from Ollama")
@@ -93,26 +96,29 @@ def check_ollama_models(tags_data):
     # Get available models from Ollama
     available_models = [model['name'] for model in tags_data['models']]
     
-    # Load config to get configured models
-    config = load_config()
     configured_models = []
     
     if config:
-        # Get single LLM model
-        if 'single_llm' in config and 'model' in config['single_llm']:
-            configured_models.append(config['single_llm']['model'])
-        
-        # Get multi LLM models
-        if 'multi_llm' in config:
-            # Add analyzer models
-            if 'analyzers' in config['multi_llm']:
-                for analyzer in config['multi_llm']['analyzers']:
-                    if 'model' in analyzer:
-                        configured_models.append(analyzer['model'])
-            
-            # Add reviewer model
-            if 'reviewer' in config['multi_llm'] and 'model' in config['multi_llm']['reviewer']:
-                configured_models.append(config['multi_llm']['reviewer']['model'])
+        if config.get("engine", "llm") == "decision":
+            model = config.get("decision", {}).get("model")
+            if model:
+                configured_models.append(model)
+        else:
+            # Get single LLM model
+            if 'single_llm' in config and 'model' in config['single_llm']:
+                configured_models.append(config['single_llm']['model'])
+
+            # Get multi LLM models
+            if 'multi_llm' in config:
+                # Add analyzer models
+                if 'analyzers' in config['multi_llm']:
+                    for analyzer in config['multi_llm']['analyzers']:
+                        if 'model' in analyzer:
+                            configured_models.append(analyzer['model'])
+
+                # Add reviewer model
+                if 'reviewer' in config['multi_llm'] and 'model' in config['multi_llm']['reviewer']:
+                    configured_models.append(config['multi_llm']['reviewer']['model'])
     
     # If no configured models found, use recommended defaults
     if not configured_models:
@@ -124,8 +130,15 @@ def check_ollama_models(tags_data):
     configured_models = list(set(configured_models))
     
     # Check which configured models are available
-    available_configured = [model for model in configured_models if model in available_models]
-    missing_models = [model for model in configured_models if model not in available_models]
+    def _is_available(model):
+        # Same rule as LocalDecisionClient: an explicit tag must match exactly,
+        # an untagged name only matches its implicit ":latest" tag.
+        if ":" in model:
+            return model in available_models
+        return model in available_models or f"{model}:latest" in available_models
+
+    available_configured = [model for model in configured_models if _is_available(model)]
+    missing_models = [model for model in configured_models if model not in available_configured]
     
     if not missing_models:
         print(f"✅ All {len(configured_models)} required models are available: {', '.join(configured_models)}")
@@ -145,6 +158,45 @@ def check_ollama_models(tags_data):
         return False
 
 
+def check_foundry_config(config):
+    """Check required remote decision settings without making a billable request."""
+    decision = config.get("decision", {})
+    remote = decision.get("remote", {})
+    endpoint = remote.get("endpoint") or os.environ.get(
+        remote.get("endpoint_env", "FOUNDRY_ENDPOINT"), ""
+    )
+    deployment = decision.get("model") or os.environ.get(
+        remote.get("deployment_env", "FOUNDRY_DEPLOYMENT"), ""
+    )
+    # Normalize exactly like FoundryDecisionClient so validation matches runtime.
+    auth_scheme = str(remote.get("auth_scheme") or "").strip().lower()
+    if not auth_scheme:
+        auth_scheme = os.environ.get(
+            remote.get("auth_scheme_env", "FOUNDRY_AUTH_SCHEME"), "api-key"
+        ).strip().lower()
+    if auth_scheme not in {"api-key", "bearer"}:
+        print(f"❌ Invalid remote auth scheme: {auth_scheme} (must be 'api-key' or 'bearer')")
+        return False
+    if auth_scheme == "bearer":
+        credential_name = remote.get("bearer_token_env", "FOUNDRY_BEARER_TOKEN")
+    else:
+        credential_name = remote.get("api_key_env", "FOUNDRY_API_KEY")
+    credential = os.environ.get(credential_name, "")
+
+    missing = []
+    if not endpoint:
+        missing.append(remote.get("endpoint_env", "FOUNDRY_ENDPOINT"))
+    if not deployment:
+        missing.append(remote.get("deployment_env", "FOUNDRY_DEPLOYMENT"))
+    if not credential:
+        missing.append(credential_name)
+    if missing:
+        print(f"❌ Missing remote decision settings: {', '.join(missing)}")
+        return False
+    print("✅ Remote decision configuration is present")
+    return True
+
+
 def check_project_files():
     """Check if all required project files exist"""
     required_files = [
@@ -153,6 +205,7 @@ def check_project_files():
         'sift.py',
         'sift/__init__.py',
         'sift/analyzer.py',
+        'sift/decision.py',
         'sift/cli.py',
         'sift/config.py',
         'sift/exceptions.py',
@@ -219,7 +272,7 @@ def test_sarif_parsing():
 
 def main():
     """Main validation function"""
-    print("[SETUP] GitLeaks LLM Analyzer - Setup Validation")
+    print("[SETUP] SIFT Analyzer - Setup Validation")
     print("=" * 50)
     
     checks = []
@@ -228,13 +281,24 @@ def main():
     checks.append(("Python Version", check_python_version()))
     checks.append(("UV Installation", check_uv_installation()))
     
-    print("\n[CHECK] Checking Ollama Setup...")
-    ollama_ok, tags_data = check_ollama_server()
-    checks.append(("Ollama Server", ollama_ok))
-    
-    if ollama_ok:
-        checks.append(("Ollama Models", check_ollama_models(tags_data)))
-    
+    config = load_config()
+    if config is None:
+        return 1
+
+    if (
+        config.get("engine", "llm") == "decision"
+        and config.get("decision", {}).get("backend") == "foundry"
+    ):
+        print("\n[CHECK] Checking Remote Decision Setup...")
+        checks.append(("Remote Decision Configuration", check_foundry_config(config)))
+    else:
+        print("\n[CHECK] Checking Ollama Setup...")
+        ollama_ok, tags_data = check_ollama_server(config)
+        checks.append(("Ollama Server", ollama_ok))
+
+        if ollama_ok:
+            checks.append(("Ollama Models", check_ollama_models(tags_data, config)))
+
     print("\n[CHECK] Checking Project Files...")
     checks.append(("Project Files", check_project_files()))
     checks.append(("Dependencies", check_dependencies()))

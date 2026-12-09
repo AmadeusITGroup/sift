@@ -2,24 +2,28 @@
 SIFT - Smart Intelligent Finding Triaging
 ==========================================
 
-A tool for analyzing GitLeaks SARIF findings using Large Language Models.
+A tool for analyzing GitLeaks SARIF findings using LLMs or decision models.
 
 This package provides modular components for:
 - Configuration management
 - LLM-based security analysis (single and multi-LLM modes)
+- Local and remote decision-model analysis
 - Command line interface
 - Custom exceptions and error handling
 
 Usage:
-    from sift import ConfigLoader, OllamaAnalyzer
+    from sift import ConfigLoader, DecisionAnalyzer, OllamaAnalyzer
     from sift.cli import main
     
-Version: 1.0.0
+Version: 2.0.0
 """
 
 from .config import ConfigLoader
-from .analyzer import OllamaAnalyzer
+from .analyzer import OllamaAnalyzer, create_analyzer
+from .decision import DecisionAnalyzer
 from .exceptions import (
+    AnalyzerConnectionError,
+    DecisionConnectionError,
     SIFTError,
     OllamaConnectionError,
     ModelNotFoundError,
@@ -27,7 +31,7 @@ from .exceptions import (
     PromptProcessingError
 )
 
-__version__ = "1.0.0"
+__version__ = "2.0.0"
 __author__ = "Mickael Bridard (Amadeus SAS)"
 __description__ = "Smart Intelligent Finding Triaging - AI-powered security analysis tool"
 
@@ -35,9 +39,13 @@ __description__ = "Smart Intelligent Finding Triaging - AI-powered security anal
 __all__ = [
     # Core classes
     "ConfigLoader",
+    "DecisionAnalyzer",
     "OllamaAnalyzer",
+    "create_analyzer",
     
     # Exceptions
+    "AnalyzerConnectionError",
+    "DecisionConnectionError",
     "SIFTError",
     "OllamaConnectionError", 
     "ModelNotFoundError",

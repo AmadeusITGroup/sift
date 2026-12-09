@@ -1,10 +1,11 @@
 [project]
 name = "sift"
-version = "1.0.0"
-description = "SIFT - Smart Intelligent FInding Triaging: AI-powered analysis of GitLeaks SARIF findings using LLM"
+version = "2.0.0"
+description = "SIFT - Smart Intelligent FInding Triaging using LLMs or decision models"
 requires-python = ">=3.8"
 authors = [
-    {name = "Mickael Bridard", email = "mickael.bridard@amadeus.com"}
+    {name = "Mickael Bridard", email = "mickael.bridard@amadeus.com"},
+    {name = "Benjamin Hilaire", email = "benjamin.hilaire@amadeus.com"}
 ]
 dependencies = [
     "requests>=2.31.0",

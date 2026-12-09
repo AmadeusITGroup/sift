@@ -1,6 +1,7 @@
 # Balanced Multi-LLM Configuration
 
 analysis_mode: "multi"
+engine: "llm"
 
 ollama:
   url: "http://localhost:11434"

@@ -3,15 +3,17 @@ See the end of the file for license conditions.
 
 # SIFT (**S**mart **I**ntelligent **F**inding **T**riaging)
 
-**SIFT** (**S**mart **I**ntelligent **F**inding **T**riaging) is an innovative AI-powered tool to automatically analyze GitLeaks security findings using Large Language Models (LLM). This tool helps reduce false positives and provides intelligent analysis of potential secrets detected in your codebase.
+**SIFT** (**S**mart **I**ntelligent **F**inding **T**riaging) automatically analyzes GitLeaks security findings using either Large Language Models (LLMs) or decision models. It helps reduce false positives and identifies ambiguous findings that need human review.
 
 ## 🚀 Overview
 
-SIFT leverages the power of LLMs to analyze secrets detected by GitLeaks, providing:
+SIFT analyzes secrets detected by GitLeaks, providing:
 - **Intelligent Analysis**: AI-powered classification of true vs false positives
 - **Multi-LLM Support**: choosing between single-LLM or multi-LLM analysis modes for enhanced accuracy
+- **Decision Model Support**: local Ollama or remote Azure AI Foundry inference using the SystemOne protocol
 - **Context-Aware**: considering file paths, content context, and code patterns
 - **Confidence Scoring**: providing confidence levels for each analysis
+- **Human Review Routing**: low-confidence or uncertain decisions return `unknown`
 - **Consensus Analysis**: multi-LLM mode uses reviewer consensus for improved reliability
 - **Batch Processing**: efficiently processing multiple findings at once
 
@@ -40,7 +42,7 @@ Verify the installation:
 gitleaks version
 ```
 
-### 2. Install Ollama
+### 2. Install Ollama (for Local Analysis)
 
 Install Ollama on your system:
 
@@ -54,7 +56,7 @@ brew install ollama
 # Or visit https://ollama.com/download for other installation methods
 ```
 
-### 3. Pull Language Models
+### 3. Install Models
 
 Download suitable models for analysis. Choose the model(s) based on your preferred analysis mode:
 
@@ -84,7 +86,15 @@ ollama pull mistral-small && ollama pull phi3:3.8b
 ollama pull mistral-small && ollama pull gemma2:9b
 ```
 
-### 4. Start Ollama Server
+#### For Local Decision Mode
+
+Install a decision model that exposes Ollama's `/v1/systemone` endpoint, then set its
+name in `decision.model`. SIFT does not assume a particular local model.
+
+Remote decision mode does not require a local model. It requires an Azure AI Foundry
+deployment and credentials supplied through environment variables.
+
+### 4. Start Ollama Server (for Local Analysis)
 
 Start the Ollama server (usually starts automatically after installation):
 
@@ -134,7 +144,7 @@ python parse_gitleaks_sarif.py findings.sarif --output-dir ./prompts
 
 This will create `.prompt` files in the `./prompts` directory, one for each secret finding.
 
-### Step 3: Configure Analysis Mode
+### Step 3: Configure the Analysis Engine
 
 Create a configuration file to control analysis behavior:
 
@@ -145,9 +155,12 @@ cp config.yaml my_config.yaml
 # Edit my_config.yaml to customize settings
 ```
 
-### Step 4: Analyze with LLM
+The default `engine: llm` retains the existing single/multi behavior. Set
+`engine: decision` and choose `decision.backend: local|foundry` to use a decision model.
 
-Send the prompts to Ollama for AI analysis:
+### Step 4: Analyze Findings
+
+Send the prompts to the configured analysis engine:
 
 #### Single-LLM Mode (Default)
 ```bash
@@ -167,6 +180,34 @@ uv run sift.py ./prompts --analysis-mode multi
 uv run sift.py ./prompts --analysis-mode multi --verbose
 ```
 
+#### Local Decision Model
+
+```bash
+cp examples/config-examples/decision-local.yaml my_config.yaml
+# Replace <local-decision-model> in my_config.yaml
+uv run sift.py ./prompts --config my_config.yaml
+```
+
+The local backend sends verdict and reason questions separately to
+`http://127.0.0.1:11434/v1/systemone` by default.
+
+#### Remote Decision Model
+
+```bash
+export FOUNDRY_ENDPOINT="https://<resource>.services.ai.azure.com"
+export FOUNDRY_DEPLOYMENT="<deployment-name>"
+export FOUNDRY_API_KEY="<api-key>"
+
+uv run sift.py ./prompts \
+  --config examples/config-examples/decision-foundry.yaml
+```
+
+For bearer authentication, set `FOUNDRY_AUTH_SCHEME=bearer` and
+`FOUNDRY_BEARER_TOKEN`. Credentials are read from the environment and are never
+written to result files.
+
+The engine and backend can also be overridden with `--engine` and
+`--decision-backend`.
 
 ## 🎯 Demo
 
@@ -245,8 +286,9 @@ Each analysis produces a JSON result like this:
 {
   "timestamp": "2025-07-21T13:46:42.184983",
   "prompt_file": "aws-access-token_config_production.env_12.prompt",
+  "engine": "llm",
+  "backend": "ollama",
   "model_name": "mistral-small",
-  "success": true,
   "analysis": {
     "result": "true",
     "reasons": "This appears to be a legitimate secret...",
@@ -277,6 +319,9 @@ Then run with the custom configuration:
 uv run sift.py ./prompts --config my_config.yaml
 ```
 
+For a local decision backend, configure the URL under `decision.local.url`
+instead.
+
 #### Verbose Output
 
 For detailed processing information:
@@ -293,21 +338,31 @@ The analysis results are saved as JSON files with the following structure:
 {
   "timestamp": "2024-01-15T10:30:00.123456",
   "prompt_file": "finding_123.prompt",
-  "model_name": "mistral-small",
-  "success": true,
+  "engine": "decision",
+  "backend": "local",
+  "model_name": "configured-decision-model",
   "analysis": {
-    "result": "false",
-    "reasons": "This appears to be a sample API key in documentation. The file path 'docs/examples/config.md' and the placeholder-like format 'EXAMPLE_KEY_12345' indicate this is documentation rather than a real secret.",
-    "confidence": 95
+    "result": "unknown",
+    "reasons": "Found in documentation: sample keys, format examples, tutorial placeholders",
+    "confidence": 55,
+    "verdict_probabilities": {
+      "true": 0.45,
+      "false": 0.20,
+      "unknown": 0.35
+    },
+    "reason_category": "documentation"
   }
 }
 ```
 
 ### Analysis Fields
 
-- **result**: `"true"` for true positive (potential real secret), `"false"` for false positive
+- **result**: `"true"` for true positive, `"false"` for false positive, or `"unknown"` for human review
 - **reasons**: Detailed explanation of the analysis
 - **confidence**: Confidence level as a percentage (0-100%)
+- **verdict_probabilities**: Decision-model probabilities for all verdict choices
+- **reason_category/reason_probabilities**: Optional decision-model reason metadata
+- **usage/seconds**: Optional service usage and request-duration metadata
 
 ## 🧠 How It Works
 
@@ -323,6 +378,24 @@ The analysis results are saved as JSON files with the following structure:
 3. **Dual Analysis**: Two different LLMs independently analyze each finding
 4. **Reviewer Consensus**: A third "reviewer" LLM synthesizes the analyses
 5. **Final Decision**: Provides enhanced accuracy through consensus
+
+### Decision Model Mode
+1. **SARIF Parsing and Prompt Generation**: Uses the same SIFT workflow as LLM mode
+2. **State Construction**: Separates the security finding from the reusable policy
+3. **Choice Scoring**: Sends explicit verdict and optional reason questions
+4. **Result Processing**: Maps choices and probabilities to `true`, `false`, or `unknown`
+
+> **Performance**: A decision-model triage consumes only about **1,000 tokens** per
+> finding and is **much faster and cheaper** than an LLM analysis. Because it scores a
+> small set of predefined choices instead of generating free-form text, latency and token
+> cost stay low and predictable — typically around 2x faster per finding than single-LLM
+> mode, with a fraction of the output tokens.
+>
+> **Note**: with the `local` backend and `include_reason: true` (the default), each
+> finding results in **two** requests (one for the verdict, one for the reason), which
+> roughly doubles latency. The `foundry` backend sends both questions in a single
+> request. Set `include_reason: false` to halve local requests. The figures above are
+> indicative and have not been re-measured for the two-request local flow.
 
 ## 🤖 Multi-LLM Analysis Benefits
 
@@ -372,14 +445,14 @@ Run the setup test script to verify your configuration:
 
 ```bash
 # Test your current setup
-uv run  validate_setup.py
+uv run validate_setup.py
 
 ```
 
 This will check:
 - Dependencies installation
-- Ollama server connection
-- Required models availability
+- The selected local or remote backend configuration
+- Ollama server/model availability when a local backend is selected
 - Configuration file validity
 - System prompt files
 - Basic analysis functionality
@@ -395,6 +468,12 @@ cp examples/config-examples/single-fast.yaml my_config.yaml
 # Balanced multi-LLM analysis
 cp examples/config-examples/multi-balanced.yaml my_config.yaml
 
+# Local decision analysis
+cp examples/config-examples/decision-local.yaml my_config.yaml
+
+# Remote decision analysis
+cp examples/config-examples/decision-foundry.yaml my_config.yaml
+
 ```
 
 ### Running Tests
@@ -403,7 +482,7 @@ Run the test suite to verify functionality:
 
 ```bash
 # Run tests
-uv run -m pytest --cov=sift tests/
+uv run pytest
 
 ```
 
@@ -428,6 +507,17 @@ ollama list
 # Pull the required model
 ollama pull mistral-small
 ```
+
+**Remote Decision Authentication Errors:**
+- Check `FOUNDRY_ENDPOINT` and `FOUNDRY_DEPLOYMENT`.
+- For API-key authentication, set `FOUNDRY_API_KEY`.
+- For bearer authentication, set `FOUNDRY_AUTH_SCHEME=bearer` and
+  `FOUNDRY_BEARER_TOKEN`.
+
+**Unexpected `unknown` Results:**
+- Review `analysis.verdict_probabilities`.
+- Lower `decision.min_probability` only if the increased automation risk is acceptable.
+- Keep `unknown` findings in the human-review queue rather than coercing them to a boolean.
 
 **Memory Issues:**
 - Use smaller models (mistral:7b instead of larger ones)

@@ -11,7 +11,7 @@ import json
 import requests
 import backoff
 import logging
-from typing import Dict, List, Set
+from typing import Dict, List, Protocol, Set
 
 from .exceptions import (
     ConfigurationError, 
@@ -243,6 +243,18 @@ class OllamaAnalyzer:
             error_msg = f"Unexpected error checking Ollama connection: {e}"
             logger.error(error_msg)
             raise OllamaConnectionError(error_msg)
+
+    def check_connection(self) -> bool:
+        """Check the configured LLM backend while preserving the legacy method."""
+        return self.check_ollama_connection()
+
+    @property
+    def engine_name(self) -> str:
+        return "llm"
+
+    @property
+    def backend_name(self) -> str:
+        return "ollama"
     
     def _get_required_models(self) -> Set[str]:
         """Get the set of required models based on the analysis mode."""
@@ -526,3 +538,36 @@ class OllamaAnalyzer:
                 "success": False,
                 "error": f"Unexpected error calling LLM {model_name}: {e}"
             }
+
+
+class Analyzer(Protocol):
+    """Common interface used by the CLI for all analysis engines."""
+
+    @property
+    def model_name(self) -> str:
+        ...
+
+    @property
+    def engine_name(self) -> str:
+        ...
+
+    @property
+    def backend_name(self) -> str:
+        ...
+
+    def check_connection(self) -> bool:
+        ...
+
+    def analyze_prompt(self, user_prompt: str) -> Dict:
+        ...
+
+
+def create_analyzer(config: Dict) -> Analyzer:
+    """Create the analyzer selected by the engine configuration."""
+    engine = config.get("engine", "llm")
+    if engine == "llm":
+        return OllamaAnalyzer(config)
+    if engine == "decision":
+        from .decision import DecisionAnalyzer
+        return DecisionAnalyzer(config)
+    raise ConfigurationError(f"Unsupported analysis engine: {engine}")

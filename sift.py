@@ -7,7 +7,7 @@ Main entry point for SIFT (Smart Intelligent Finding Triaging) tool.
 This script provides a clean, modular interface to the SIFT package.
 
 Usage:
-    python sift.py <prompts_directory> [--config <config_file>] [--output-dir <output_directory>] [--analysis-mode <single|multi>] [--verbose]
+    python sift.py <prompts_directory> [--config <config_file>] [--output-dir <output_directory>] [--engine <llm|decision>] [--analysis-mode <single|multi>] [--decision-backend <local|foundry>] [--verbose]
 
 Dependencies:
     - requests

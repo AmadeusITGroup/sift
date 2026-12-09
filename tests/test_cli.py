@@ -1,6 +1,7 @@
 """
 Tests for the command line interface and processing logic.
 """
+import json
 import os
 import pytest
 from unittest.mock import patch, MagicMock, mock_open
@@ -21,16 +22,22 @@ class TestCLI:
             assert args.prompts_directory == 'prompt_dir'
             assert args.config == 'config.yaml'
             assert args.output_dir == './analysis_results'
+            assert args.engine is None
             assert args.analysis_mode is None
+            assert args.decision_backend is None
             assert not args.verbose
         
         # Test with all arguments
         args = parser.parse_args(['prompt_dir', '--config', 'custom.yaml', 
-                                '--output-dir', 'output', '--analysis-mode', 'multi', '--verbose'])
+                                '--output-dir', 'output', '--engine', 'decision',
+                                '--decision-backend', 'foundry', '--analysis-mode', 'multi',
+                                '--verbose'])
         assert args.prompts_directory == 'prompt_dir'
         assert args.config == 'custom.yaml'
         assert args.output_dir == 'output'
+        assert args.engine == 'decision'
         assert args.analysis_mode == 'multi'
+        assert args.decision_backend == 'foundry'
         assert args.verbose
     
     @patch('logging.FileHandler')
@@ -57,25 +64,35 @@ class TestCLI:
         # Mock necessary components for successful execution
         with patch('sift.cli.process_prompts_directory') as mock_process:
             # Important: set errors=0 to make main() return 0 and include true/false positive counts
-            mock_process.return_value = {'total': 5, 'success': 5, 'errors': 0, 'true_positives': 2, 'false_positives': 3}
+            mock_process.return_value = {
+                'total': 5,
+                'success': 5,
+                'errors': 0,
+                'true_positives': 2,
+                'false_positives': 3,
+                'unknown': 0,
+            }
             with patch('sift.cli.ConfigLoader.load_config') as mock_config:
                 mock_config.return_value = {
+                    'engine': 'llm',
                     'analysis_mode': 'single',
                     'ollama': {'url': 'http://test-url:11434', 'timeout': 30},
                     'single_llm': {'model': 'test-model', 'system_prompt_file': 'sift/config/prompts/system.prompt', 'temperature': 0.1}
                 }
-                with patch('sift.cli.OllamaAnalyzer') as mock_analyzer_class:
+                with patch('sift.cli.create_analyzer') as mock_analyzer_factory:
                     mock_instance = MagicMock()
-                    # Important: make check_ollama_connection return True
-                    mock_instance.check_ollama_connection.return_value = True
-                    mock_analyzer_class.return_value = mock_instance
+                    mock_instance.check_connection.return_value = True
+                    mock_instance.model_name = 'test-model'
+                    mock_analyzer_factory.return_value = mock_instance
                     with patch('sift.cli.create_argument_parser') as mock_create_parser:
                         mock_parser = MagicMock()
                         mock_args = MagicMock()
                         mock_args.prompts_directory = 'test_dir'
                         mock_args.config = 'config.yaml'
                         mock_args.output_dir = 'output'
+                        mock_args.engine = None
                         mock_args.analysis_mode = None
+                        mock_args.decision_backend = None
                         mock_args.verbose = False
                         mock_parser.parse_args.return_value = mock_args
                         mock_create_parser.return_value = mock_parser
@@ -85,3 +102,40 @@ class TestCLI:
                         
                         # Verify it returns success
                         assert result == 0
+
+    def test_process_prompts_directory_counts_unknown(self, tmp_path):
+        prompts = tmp_path / "prompts"
+        output = tmp_path / "output"
+        prompts.mkdir()
+        (prompts / "finding.prompt").write_text("scanner finding", encoding="utf-8")
+
+        analyzer = MagicMock()
+        analyzer.engine_name = "decision"
+        analyzer.backend_name = "local"
+        analyzer.model_name = "test-decision-model"
+        analyzer.analyze_prompt.return_value = {
+            "success": True,
+            "analysis": {
+                "result": "unknown",
+                "reasons": "Low confidence",
+                "confidence": 55,
+                "verdict_probabilities": {
+                    "true": 0.45,
+                    "false": 0.20,
+                    "unknown": 0.35,
+                },
+            },
+            "analysis_mode": "single",
+            "engine": "decision",
+            "backend": "local",
+            "model_name": "test-decision-model",
+        }
+
+        results = process_prompts_directory(str(prompts), str(output), analyzer)
+
+        assert results["unknown"] == 1
+        assert results["success"] == 1
+        saved = json.loads((output / "finding.json").read_text(encoding="utf-8"))
+        assert saved["engine"] == "decision"
+        assert saved["backend"] == "local"
+        assert saved["analysis"]["result"] == "unknown"

@@ -1,7 +1,8 @@
-# LLM Analysis Configuration
-# Configure how the analysis is performed: single LLM or multi-LLM mode
+# Analysis Configuration
+# Choose "llm" for the existing generative flow or "decision" for SystemOne.
+engine: "llm"
 
-# Analysis mode: "single" or "multi"
+# LLM-only analysis mode: "single" or "multi"
 analysis_mode: "single"
 
 # Ollama server configuration
@@ -31,6 +32,28 @@ multi_llm:
     model: "mistral-small:latest"
     system_prompt_file: "sift/config/prompts/reviewer.prompt"
     temperature: 0.2  # Balanced temperature for review decisions
+
+# Decision model configuration (used only when engine is "decision")
+decision:
+  backend: "local"  # "local" (Ollama) or "foundry" (Azure AI Foundry)
+  model: ""  # Required locally; remotely can come from FOUNDRY_DEPLOYMENT
+  system_prompt_file: "sift/config/prompts/system.prompt"
+  include_reason: true
+  min_probability: 0.6  # Lower-confidence verdicts become "unknown"
+  timeout: 300
+  local:
+    url: "http://127.0.0.1:11434"
+    endpoint_path: "/v1/systemone"
+    keep_alive: "30m"
+  remote:
+    endpoint: ""  # Optional; defaults to FOUNDRY_ENDPOINT
+    endpoint_env: "FOUNDRY_ENDPOINT"
+    deployment_env: "FOUNDRY_DEPLOYMENT"
+    auth_scheme: ""  # Optional; defaults to FOUNDRY_AUTH_SCHEME or api-key
+    auth_scheme_env: "FOUNDRY_AUTH_SCHEME"
+    api_key_env: "FOUNDRY_API_KEY"
+    bearer_token_env: "FOUNDRY_BEARER_TOKEN"
+    max_retries: 5
 
 # Output configuration
 output:
