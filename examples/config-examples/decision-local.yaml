@@ -1,0 +1,19 @@
+# Local decision model served by Ollama's SystemOne API
+
+engine: "decision"
+
+decision:
+  backend: "local"
+  model: "nimble"
+  system_prompt_file: "sift/config/prompts/system.prompt"
+  include_reason: true
+  min_probability: 0.6
+  timeout: 300
+  local:
+    url: "http://127.0.0.1:11434"
+    endpoint_path: "/v1/systemone"
+    keep_alive: "30m"
+
+output:
+  include_raw_responses: false
+  include_individual_analyses: false

@@ -11,8 +11,18 @@ class SIFTError(Exception):
     pass
 
 
-class OllamaConnectionError(SIFTError):
+class AnalyzerConnectionError(SIFTError):
+    """Analyzer backend connection error"""
+    pass
+
+
+class OllamaConnectionError(AnalyzerConnectionError):
     """Ollama server connection error"""
+    pass
+
+
+class DecisionConnectionError(AnalyzerConnectionError):
+    """Decision model backend connection error"""
     pass
 
 

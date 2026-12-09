@@ -17,6 +17,7 @@ class TestConfigLoader:
         with patch('os.path.exists', return_value=False):
             config = ConfigLoader.load_config('nonexistent.yaml')
             # Should return default config
+            assert config['engine'] == 'llm'
             assert config['analysis_mode'] == 'single'
             assert 'ollama' in config
             assert 'single_llm' in config
@@ -78,3 +79,47 @@ class TestConfigLoader:
         finally:
             # Clean up
             os.unlink(temp.name)
+
+    def test_decision_local_config_requires_model(self):
+        with pytest.raises(ConfigurationError, match="decision.model"):
+            ConfigLoader.validate_config({
+                "engine": "decision",
+                "decision": {"backend": "local"},
+            })
+
+    def test_decision_local_config(self):
+        config = ConfigLoader.validate_config({
+            "engine": "decision",
+            "decision": {
+                "backend": "local",
+                "model": "test-decision-model",
+                "min_probability": 0.7,
+            },
+        })
+
+        assert config["engine"] == "decision"
+        assert config["decision"]["model"] == "test-decision-model"
+        assert config["decision"]["local"]["endpoint_path"] == "/v1/systemone"
+        assert config["decision"]["min_probability"] == 0.7
+
+    def test_decision_probability_validation(self):
+        with pytest.raises(ConfigurationError, match="min_probability"):
+            ConfigLoader.validate_config({
+                "engine": "decision",
+                "decision": {
+                    "backend": "local",
+                    "model": "test-decision-model",
+                    "min_probability": 1.5,
+                },
+            })
+
+    def test_decision_retry_validation(self):
+        with pytest.raises(ConfigurationError, match="max_retries"):
+            ConfigLoader.validate_config({
+                "engine": "decision",
+                "decision": {
+                    "backend": "local",
+                    "model": "test-decision-model",
+                    "remote": {"max_retries": -1},
+                },
+            })

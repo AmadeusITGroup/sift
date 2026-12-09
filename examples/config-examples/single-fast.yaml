@@ -3,6 +3,7 @@
 # Good for: Development, initial triage, resource-constrained environments
 
 analysis_mode: "single"
+engine: "llm"
 
 ollama:
   url: "http://localhost:11434"

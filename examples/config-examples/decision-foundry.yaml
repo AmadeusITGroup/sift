@@ -1,0 +1,25 @@
+# Remote decision model deployed in Azure AI Foundry
+#
+# Required environment:
+#   FOUNDRY_ENDPOINT
+#   FOUNDRY_DEPLOYMENT
+#   FOUNDRY_API_KEY
+#
+# For bearer authentication, set FOUNDRY_AUTH_SCHEME=bearer and
+# FOUNDRY_BEARER_TOKEN instead of FOUNDRY_API_KEY.
+
+engine: "decision"
+
+decision:
+  backend: "foundry"
+  model: ""
+  system_prompt_file: "sift/config/prompts/system.prompt"
+  include_reason: true
+  min_probability: 0.6
+  timeout: 300
+  remote:
+    max_retries: 5
+
+output:
+  include_raw_responses: false
+  include_individual_analyses: false
