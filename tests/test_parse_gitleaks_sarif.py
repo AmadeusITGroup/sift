@@ -38,6 +38,26 @@ class TestParseGitleaksSarif:
                 assert finding['secretLine'] in content
                 assert finding['rule'] in content
     
+    @pytest.mark.skipif(os.name == "nt", reason="POSIX file permissions")
+    def test_generate_prompt_is_readable_by_owner_only(self, tmp_path):
+        """Prompt files contain the secret, so other users must not be able to read them."""
+        finding = {
+            'id': 'test-finding-id',
+            'secret': 'AKIAIOSFODNN7EXAMPLE',
+            'filename': 'test/path/file.txt',
+            'secretLine': 'AWS_KEY=AKIAIOSFODNN7EXAMPLE',
+            'rule': 'aws-access-token'
+        }
+        existing = tmp_path / 'test-finding-id.prompt'
+        existing.write_text('left by an earlier run')
+        existing.chmod(0o644)
+
+        output_file = parse_gitleaks_sarif.generate_prompt(finding, str(tmp_path))
+
+        assert os.stat(output_file).st_mode & 0o777 == 0o600
+        with open(output_file) as f:
+            assert finding['secret'] in f.read()
+
     def test_extract_secret_from_sarif(self):
         """Test extracting secret information from SARIF data."""
         test_sarif = {

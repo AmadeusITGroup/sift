@@ -163,6 +163,10 @@ sift-parse-sarif findings.sarif --output-dir ./prompts
 
 This will create `.prompt` files in the `./prompts` directory, one for each secret finding.
 
+> **Note**: each `.prompt` file contains the detected secret in clear text, because the
+> model needs to see the value to judge it. The files are readable only by you. Delete
+> them once the analysis is done, and don't commit them.
+
 ### Step 3: Configure the Analysis Engine
 
 Create a configuration file to control analysis behavior:

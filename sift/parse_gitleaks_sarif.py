@@ -186,10 +186,12 @@ The rule that triggered the secret finding is: {rule}."""
     # Ensure output directory exists
     os.makedirs(output_dir, exist_ok=True)
     
-    # Write the prompt to a file
+    # Write the prompt to a file. It contains the secret, so only the owner may read it.
     output_file = os.path.join(output_dir, f"{finding_id}.prompt")
-    with open(output_file, "w", encoding="utf-8") as file:
+    fd = os.open(output_file, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with open(fd, "w", encoding="utf-8") as file:
         file.write(prompt_content)
+    os.chmod(output_file, 0o600)  # also restrict a file left by an earlier run
     
     print(f"Generated prompt: {output_file}")
     return output_file
