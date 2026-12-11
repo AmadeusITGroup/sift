@@ -9,9 +9,16 @@ Handles interactions with Ollama LLM for security analysis.
 import os
 import json
 import requests
-import backoff
 import logging
 from typing import Dict, List, Protocol, Set
+
+from tenacity import (
+    retry,
+    retry_if_exception,
+    stop_after_attempt,
+    stop_after_delay,
+    wait_exponential_jitter,
+)
 
 from .exceptions import (
     ConfigurationError, 
@@ -21,6 +28,42 @@ from .exceptions import (
 )
 
 logger = logging.getLogger('sift.analyzer')
+
+LLM_MAX_TRIES = 3
+LLM_MAX_RETRY_TIME = 300
+RETRYABLE_STATUS_CODES = {429, 500, 502, 503, 504}
+
+
+def _is_retryable(exc: BaseException) -> bool:
+    """Retry network failures and transient HTTP errors, not client errors."""
+    if isinstance(exc, (requests.exceptions.Timeout, requests.exceptions.ConnectionError)):
+        return True
+    return (
+        isinstance(exc, requests.exceptions.HTTPError)
+        and exc.response is not None
+        and exc.response.status_code in RETRYABLE_STATUS_CODES
+    )
+
+
+def _log_retry(retry_state) -> None:
+    logger.warning(
+        f"LLM call failed (attempt {retry_state.attempt_number}/{LLM_MAX_TRIES}), "
+        f"retrying in {retry_state.next_action.sleep:.1f}s: {retry_state.outcome.exception()}"
+    )
+
+
+@retry(
+    retry=retry_if_exception(_is_retryable),
+    stop=stop_after_attempt(LLM_MAX_TRIES) | stop_after_delay(LLM_MAX_RETRY_TIME),
+    wait=wait_exponential_jitter(initial=1, jitter=1),
+    before_sleep=_log_retry,
+    reraise=True,
+)
+def _post_chat(url: str, payload: Dict, timeout) -> requests.Response:
+    """POST a chat request to Ollama, retrying transient failures."""
+    response = requests.post(url, json=payload, timeout=timeout)
+    response.raise_for_status()
+    return response
 
 
 class OllamaAnalyzer:
@@ -396,16 +439,6 @@ class OllamaAnalyzer:
         # Include model names in the prompt
         return f"Original security alert to analyze:\n{original_prompt}\n\nAnalysis from {model1}:\n{analysis1}\n\nAnalysis from {model2}:\n{analysis2}\n\n{reviewer_prompt}"
     
-    @backoff.on_exception(
-        backoff.expo,
-        (requests.exceptions.RequestException, requests.exceptions.Timeout),
-        max_tries=3,
-        max_time=300,
-        jitter=backoff.random_jitter,
-        on_backoff=lambda details: logger.warning(
-            f"LLM call failed (attempt {details['tries']}/{3}), retrying in {details['wait']:.1f}s: {details['exception']}"
-        )
-    )
     def _call_llm(self, model_name: str, prompt_file: str, user_prompt: str, temperature: float = 0.1) -> Dict:
         """
         Make a call to a specific LLM with retry logic and backoff.
@@ -464,12 +497,11 @@ class OllamaAnalyzer:
             
             # Send request to Ollama with configurable timeouts
             connect_timeout = min(30, self.timeout // 2)
-            response = requests.post(
+            response = _post_chat(
                 f"{self.ollama_url}/api/chat",
-                json=payload,
-                timeout=(connect_timeout, self.timeout)
+                payload,
+                (connect_timeout, self.timeout),
             )
-            response.raise_for_status()
             
             # Parse response
             result = response.json()

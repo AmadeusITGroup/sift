@@ -13,7 +13,7 @@ Dependencies:
     - requests
     - pyyaml
     - ollama (optional, for easier integration)
-    - backoff
+    - tenacity
 """
 
 import sys

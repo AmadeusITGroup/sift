@@ -11,7 +11,7 @@ dependencies = [
     "requests>=2.31.0",
     "ollama>=0.3.0",
     "pyyaml>=6.0.0",
-    "backoff>=2.2.0"
+    "tenacity>=9.0.0"
 ]
 
 [build-system]

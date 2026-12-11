@@ -4,9 +4,10 @@ Tests for the analyzer module that handles LLM interactions and processing.
 import os
 import json
 import pytest
+import requests
 from unittest.mock import patch, mock_open, MagicMock
 
-from sift.analyzer import OllamaAnalyzer, OllamaConnectionError
+from sift.analyzer import LLM_MAX_TRIES, OllamaAnalyzer, OllamaConnectionError, _post_chat
 from sift.exceptions import ConfigurationError
 
 class TestOllamaAnalyzer:
@@ -269,3 +270,79 @@ class TestOllamaAnalyzer:
         # Check individual analyses include raw responses when configured
         for analysis in result['individual_analyses']:
             assert 'raw_response' in analysis
+
+
+class TestCallLlmRetry:
+    """Tests for the retry behavior of LLM calls."""
+
+    @pytest.fixture
+    def analyzer(self):
+        with patch('sift.analyzer.OllamaAnalyzer._load_system_prompt', return_value="Test system prompt"):
+            analyzer = OllamaAnalyzer({
+                'analysis_mode': 'single',
+                'ollama': {'url': 'http://test:11434', 'timeout': 30},
+                'single_llm': {'model': 'test-model', 'system_prompt_file': 'sift/config/prompts/system.prompt', 'temperature': 0.1}
+            })
+        analyzer.system_prompts = {'system.prompt': 'Test system prompt'}
+        return analyzer
+
+    @pytest.fixture(autouse=True)
+    def no_sleep(self):
+        with patch.object(_post_chat.retry, 'sleep') as mock_sleep:
+            yield mock_sleep
+
+    @staticmethod
+    def _ok_response():
+        response = MagicMock(status_code=200)
+        response.json.return_value = {"message": {"content": '{"result": "false", "reasons": "r", "confidence": 90}'}}
+        return response
+
+    @staticmethod
+    def _http_error_response(status_code):
+        response = MagicMock(status_code=status_code)
+        response.raise_for_status.side_effect = requests.exceptions.HTTPError(
+            f"HTTP {status_code}", response=response
+        )
+        return response
+
+    @patch('requests.post')
+    def test_retries_connection_errors_then_succeeds(self, mock_post, analyzer, no_sleep):
+        mock_post.side_effect = [
+            requests.exceptions.ConnectionError("down"),
+            requests.exceptions.ConnectionError("down"),
+            self._ok_response(),
+        ]
+
+        result = analyzer._call_llm('test-model', 'system.prompt', 'Test user prompt')
+
+        assert result['success'] is True
+        assert mock_post.call_count == 3
+        assert no_sleep.call_count == 2
+
+    @patch('requests.post')
+    def test_gives_up_after_max_tries(self, mock_post, analyzer):
+        mock_post.side_effect = requests.exceptions.Timeout("slow")
+
+        result = analyzer._call_llm('test-model', 'system.prompt', 'Test user prompt')
+
+        assert result['success'] is False
+        assert 'Timeout' in result['error']
+        assert mock_post.call_count == LLM_MAX_TRIES
+
+    @patch('requests.post')
+    def test_retries_server_errors(self, mock_post, analyzer):
+        mock_post.side_effect = [self._http_error_response(503), self._ok_response()]
+
+        result = analyzer._call_llm('test-model', 'system.prompt', 'Test user prompt')
+
+        assert result['success'] is True
+        assert mock_post.call_count == 2
+
+    @patch('requests.post')
+    def test_does_not_retry_client_errors(self, mock_post, analyzer):
+        mock_post.return_value = self._http_error_response(404)
+
+        result = analyzer._call_llm('test-model', 'system.prompt', 'Test user prompt')
+
+        assert result['success'] is False
+        assert mock_post.call_count == 1
