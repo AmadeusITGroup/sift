@@ -14,6 +14,7 @@ from pathlib import Path
 from statistics import median
 from typing import Dict, List
 
+from . import __version__
 from .config import ConfigLoader
 from .analyzer import Analyzer, create_analyzer
 from .exceptions import AnalyzerConnectionError, ConfigurationError, SIFTError
@@ -330,6 +331,11 @@ def create_argument_parser() -> argparse.ArgumentParser:
         "--verbose", 
         action="store_true", 
         help="Show verbose output"
+    )
+    parser.add_argument(
+        "--version",
+        action="version",
+        version=f"%(prog)s {__version__}",
     )
     
     return parser

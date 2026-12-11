@@ -7,10 +7,7 @@ import tempfile
 import pytest
 from unittest.mock import patch, mock_open
 
-import sys
-import os
-sys.path.insert(0, os.path.abspath(os.path.dirname(os.path.dirname(__file__))))
-import parse_gitleaks_sarif
+from sift import parse_gitleaks_sarif
 
 class TestParseGitleaksSarif:
     """Tests for the SARIF parser functionality."""
@@ -41,6 +38,26 @@ class TestParseGitleaksSarif:
                 assert finding['secretLine'] in content
                 assert finding['rule'] in content
     
+    @pytest.mark.skipif(os.name == "nt", reason="POSIX file permissions")
+    def test_generate_prompt_is_readable_by_owner_only(self, tmp_path):
+        """Prompt files contain the secret, so other users must not be able to read them."""
+        finding = {
+            'id': 'test-finding-id',
+            'secret': 'AKIAIOSFODNN7EXAMPLE',
+            'filename': 'test/path/file.txt',
+            'secretLine': 'AWS_KEY=AKIAIOSFODNN7EXAMPLE',
+            'rule': 'aws-access-token'
+        }
+        existing = tmp_path / 'test-finding-id.prompt'
+        existing.write_text('left by an earlier run')
+        existing.chmod(0o644)
+
+        output_file = parse_gitleaks_sarif.generate_prompt(finding, str(tmp_path))
+
+        assert os.stat(output_file).st_mode & 0o777 == 0o600
+        with open(output_file) as f:
+            assert finding['secret'] in f.read()
+
     def test_extract_secret_from_sarif(self):
         """Test extracting secret information from SARIF data."""
         test_sarif = {
@@ -110,8 +127,8 @@ class TestParseGitleaksSarif:
         findings = parse_gitleaks_sarif.extract_secret_from_sarif(test_sarif)
         assert len(findings) == 0
     
-    @patch('parse_gitleaks_sarif.generate_prompt')
-    @patch('parse_gitleaks_sarif.extract_secret_from_sarif')
+    @patch('sift.parse_gitleaks_sarif.generate_prompt')
+    @patch('sift.parse_gitleaks_sarif.extract_secret_from_sarif')
     def test_main_function_success(self, mock_extract, mock_generate):
         """Test the main function with successful extraction."""
         # Configure mocks
@@ -160,7 +177,7 @@ class TestParseGitleaksSarif:
         
         try:
             # Configure mock to return empty findings list
-            with patch('parse_gitleaks_sarif.extract_secret_from_sarif', return_value=[]):
+            with patch('sift.parse_gitleaks_sarif.extract_secret_from_sarif', return_value=[]):
                 # Test with mocked command line arguments
                 with patch('sys.argv', ['parse_gitleaks_sarif.py', temp_path]):
                     result = parse_gitleaks_sarif.main()
@@ -173,3 +190,13 @@ class TestParseGitleaksSarif:
         with patch('sys.argv', ['parse_gitleaks_sarif.py', 'nonexistent.sarif']):
             result = parse_gitleaks_sarif.main()
             assert result == 1  # Error exit code expected
+
+    def test_template_path_points_to_bundled_template(self, capsys):
+        """--template-path prints the template shipped inside the package, then exits."""
+        with patch('sys.argv', ['sift-parse-sarif', '--template-path']):
+            with pytest.raises(SystemExit) as exc:
+                parse_gitleaks_sarif.main()
+        assert exc.value.code == 0
+        printed = capsys.readouterr().out.strip()
+        assert printed == str(parse_gitleaks_sarif.TEMPLATE_PATH)
+        assert parse_gitleaks_sarif.TEMPLATE_PATH.is_file()

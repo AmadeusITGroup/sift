@@ -95,6 +95,7 @@ def _load_system_prompt(prompt_file: str) -> str:
         Path("prompts") / prompt_file,
         Path(prompt_file),
         Path(Path(prompt_file).name),
+        Path(__file__).parent / "config" / "prompts" / Path(prompt_file).name,
     ]
     for candidate in candidates:
         if candidate.is_file():
