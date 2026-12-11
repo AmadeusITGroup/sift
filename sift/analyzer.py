@@ -29,6 +29,8 @@ from .exceptions import (
 
 logger = logging.getLogger('sift.analyzer')
 
+PACKAGE_PROMPTS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "config", "prompts")
+
 LLM_MAX_TRIES = 3
 LLM_MAX_RETRY_TIME = 300
 RETRYABLE_STATUS_CODES = {429, 500, 502, 503, 504}
@@ -193,7 +195,8 @@ class OllamaAnalyzer:
             os.path.join("prompts", prompt_file),  # Legacy location for backward compatibility
             prompt_file,  # Original path as fallback
             # Handle path containing only the filename without directory (for tests)
-            os.path.basename(prompt_file)  # Just the filename part for better test compatibility
+            os.path.basename(prompt_file),  # Just the filename part for better test compatibility
+            os.path.join(PACKAGE_PROMPTS_DIR, os.path.basename(prompt_file)),  # Prompts shipped with the installed package
         ]
         
         logger.debug(f"Searching for prompt file '{prompt_file}' in multiple possible locations")

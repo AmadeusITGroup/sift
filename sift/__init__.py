@@ -14,9 +14,9 @@ This package provides modular components for:
 Usage:
     from sift import ConfigLoader, DecisionAnalyzer, OllamaAnalyzer
     from sift.cli import main
-    
-Version: 2.0.0
 """
+
+from importlib.metadata import PackageNotFoundError, version
 
 from .config import ConfigLoader
 from .analyzer import OllamaAnalyzer, create_analyzer
@@ -31,7 +31,10 @@ from .exceptions import (
     PromptProcessingError
 )
 
-__version__ = "2.0.0"
+try:
+    __version__ = version("amadeus-sift")
+except PackageNotFoundError:
+    __version__ = "0+unknown"
 __author__ = "Mickael Bridard (Amadeus SAS)"
 __description__ = "Smart Intelligent Finding Triaging - AI-powered security analysis tool"
 

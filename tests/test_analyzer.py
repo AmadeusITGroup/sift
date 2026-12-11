@@ -94,6 +94,25 @@ class TestOllamaAnalyzer:
                 
                 prompt = analyzer._load_system_prompt('system.prompt')
                 assert prompt == test_prompt
+
+    def test_loads_packaged_prompts_outside_the_repository(self, tmp_path, monkeypatch):
+        """An installed package finds its bundled prompts from any working directory."""
+        monkeypatch.chdir(tmp_path)
+
+        analyzer = OllamaAnalyzer({
+            'analysis_mode': 'multi',
+            'ollama': {'url': 'http://test:11434', 'timeout': 30},
+            'multi_llm': {
+                'analyzers': [
+                    {'model': 'a', 'system_prompt_file': 'sift/config/prompts/system.prompt', 'temperature': 0.1},
+                    {'model': 'b', 'system_prompt_file': 'sift/config/prompts/system.prompt', 'temperature': 0.3},
+                ],
+                'reviewer': {'model': 'c', 'system_prompt_file': 'sift/config/prompts/reviewer.prompt', 'temperature': 0.2},
+            },
+        })
+
+        assert analyzer.system_prompts['sift/config/prompts/system.prompt']
+        assert analyzer.system_prompts['sift/config/prompts/reviewer.prompt']
     
     def test_call_llm_success(self):
         """Test successful LLM call."""

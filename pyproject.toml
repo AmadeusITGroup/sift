@@ -1,7 +1,9 @@
 [project]
-name = "sift"
-version = "2.0.0"
+name = "amadeus-sift"
+dynamic = ["version"]
 description = "SIFT - Smart Intelligent FInding Triaging using LLMs or decision models"
+readme = "README.md"
+license = "Apache-2.0"
 requires-python = ">=3.8"
 authors = [
     {name = "Mickael Bridard", email = "mickael.bridard@amadeus.com"},
@@ -14,12 +16,30 @@ dependencies = [
     "tenacity>=9.0.0"
 ]
 
+[project.scripts]
+sift = "sift.cli:main"
+sift-parse-sarif = "sift.parse_gitleaks_sarif:main"
+
+[project.urls]
+Homepage = "https://github.com/AmadeusITGroup/sift"
+Issues = "https://github.com/AmadeusITGroup/sift/issues"
+
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling>=1.27", "hatch-vcs>=0.4"]
 build-backend = "hatchling.build"
 
+[tool.hatch.version]
+source = "vcs"
+
+[tool.hatch.version.raw-options]
+# PyPI rejects local versions (+g<sha>), so builds between tags become X.Y.Z.devN
+local_scheme = "no-local-version"
+
 [tool.hatch.build.targets.wheel]
-packages = ["."]
+packages = ["sift"]
+
+[tool.hatch.build.targets.sdist]
+exclude = [".github"]
 
 [dependency-groups]
 dev = [

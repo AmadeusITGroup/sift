@@ -11,6 +11,7 @@ from sift.decision import (
     DecisionAnalyzer,
     FoundryDecisionClient,
     LocalDecisionClient,
+    _load_system_prompt,
     build_state,
     normalize_result,
 )
@@ -254,3 +255,10 @@ def test_analyzer_reports_protocol_error(mock_post):
 
     assert result["success"] is False
     assert "answers" in result["error"]
+
+
+def test_loads_packaged_prompt_outside_the_repository(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+
+    assert _load_system_prompt("sift/config/prompts/system.prompt")
+

@@ -104,9 +104,18 @@ ollama serve
 
 The server will run on `http://localhost:11434` by default.
 
-### 5. Install Python Dependencies
+### 5. Install SIFT
 
-This project uses UV for dependency management:
+Install the `amadeus-sift` package from PyPI. It provides the `sift` and
+`sift-parse-sarif` commands:
+
+```bash
+pipx install amadeus-sift
+# or
+uv tool install amadeus-sift
+```
+
+To work from a clone of this repository instead, use UV:
 
 ```bash
 # Install UV if you haven't already
@@ -119,6 +128,10 @@ brew install uv
 uv sync
 ```
 
+The examples below use `uv run sift.py` and `uv run parse_gitleaks_sarif.py`
+from a clone. With the installed package, use `sift` and `sift-parse-sarif`
+instead, from any directory.
+
 ## 🛠️ Usage
 
 ### Step 1: Generate GitLeaks SARIF Report
@@ -127,7 +140,10 @@ First, run GitLeaks on your repository to generate a SARIF report using a custom
 
 ```bash
 # Scan a repository and generate an output in SARIF format
-gitleaks detect --source /path/to/your/repo --report-format template --report-template sift.tmpl --report-path findings.sarif
+gitleaks detect --source /path/to/your/repo --report-format template --report-template sift/templates/sift.tmpl --report-path findings.sarif
+
+# With the installed package, the template ships with it
+gitleaks detect --source /path/to/your/repo --report-format template --report-template "$(sift-parse-sarif --template-path)" --report-path findings.sarif
 ```
 
 ### Step 2: Parse SARIF File
@@ -140,6 +156,9 @@ uv run parse_gitleaks_sarif.py findings.sarif --output-dir ./prompts
 
 # Or directly with Python
 python parse_gitleaks_sarif.py findings.sarif --output-dir ./prompts
+
+# Or with the installed package
+sift-parse-sarif findings.sarif --output-dir ./prompts
 ```
 
 This will create `.prompt` files in the `./prompts` directory, one for each secret finding.
