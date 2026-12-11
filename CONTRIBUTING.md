@@ -81,6 +81,26 @@ At this stage the repositories never get frozen.
 ### Time reporting
 There is no budget behind this project. Potential contributors need to negotiate it with their line or project managers.
 
+### Releasing
+SIFT is published to PyPI as [`amadeus-sift`](https://pypi.org/p/amadeus-sift) by `.github/workflows/release.yml`, using [trusted publishing](https://docs.pypi.org/trusted-publishers/) (OIDC). No API token is stored in the repository.
+
+  * Every push to `master` publishes a development version (for example `2.0.1.dev3`) to [TestPyPI](https://test.pypi.org/p/amadeus-sift).
+  * Pushing a `v*` tag publishes that version to PyPI, then creates a GitHub Release with the wheel, the sdist and their Sigstore signatures.
+
+The version comes from the git tag, so there is nothing to bump in the code. To release:
+
+```bash
+git checkout master && git pull
+git tag -a v2.1.0 -m "SIFT v2.1.0"
+git push origin v2.1.0
+```
+
+One-time setup, done by a maintainer before the first release:
+
+1. In the repository settings, under **Environments**, create `testpypi` (deployment limited to the `master` branch) and `pypi` (deployment limited to `v*` tags, with required reviewers).
+2. On PyPI, add a [pending trusted publisher](https://pypi.org/manage/account/publishing/): project `amadeus-sift`, owner `AmadeusITGroup`, repository `sift`, workflow `release.yml`, environment `pypi`.
+3. On TestPyPI, add the same [pending trusted publisher](https://test.pypi.org/manage/account/publishing/), with environment `testpypi`.
+
 ### Helpful links, information, and documentation
   * [Markdown syntax](https://www.markdownguide.org/basic-syntax/)
   * [PEP8](https://www.python.org/dev/peps/pep-0008/)
